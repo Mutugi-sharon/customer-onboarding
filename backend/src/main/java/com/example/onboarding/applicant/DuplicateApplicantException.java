@@ -1,3 +1,4 @@
+
 package com.example.onboarding.applicant;
 
 public class DuplicateApplicantException extends RuntimeException {

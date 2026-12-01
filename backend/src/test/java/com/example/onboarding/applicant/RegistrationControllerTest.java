@@ -57,7 +57,7 @@ class RegistrationControllerTest extends IntegrationTest {
     }
 
     @Test
-    void register_withDuplicateEmail_returnsBadRequest()
+    void register_withDuplicateEmail_returnsConflict()
             throws Exception {
 
         String email = uniqueEmail();
@@ -72,13 +72,13 @@ class RegistrationControllerTest extends IntegrationTest {
                                 uniqueNationalId(),
                                 "unused-token"
                         )))
-                .andExpect(status().isBadRequest())
+                .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.message")
                         .value("Email already exists."));
     }
 
     @Test
-    void register_withDuplicatePhone_returnsBadRequest()
+    void register_withDuplicatePhone_returnsConflict()
             throws Exception {
 
         String phone = uniquePhone();
@@ -93,13 +93,13 @@ class RegistrationControllerTest extends IntegrationTest {
                                 uniqueNationalId(),
                                 "unused-token"
                         )))
-                .andExpect(status().isBadRequest())
+                .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.message")
                         .value("Phone number already exists."));
     }
 
     @Test
-    void register_withDuplicateNationalId_returnsBadRequest()
+    void register_withDuplicateNationalId_returnsConflict()
             throws Exception {
 
         String nationalId = uniqueNationalId();
@@ -114,7 +114,7 @@ class RegistrationControllerTest extends IntegrationTest {
                                 nationalId,
                                 "unused-token"
                         )))
-                .andExpect(status().isBadRequest())
+                .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.message")
                         .value("National ID already exists."));
     }
