@@ -104,6 +104,11 @@ public class ApplicantController {
                     )
             );
 
+        } catch (DuplicateApplicantException e) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(
+                    Map.of("message", e.getMessage())
+            );
+
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(
                     Map.of("message", e.getMessage())

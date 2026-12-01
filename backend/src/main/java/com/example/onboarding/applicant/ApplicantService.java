@@ -2,6 +2,7 @@
 package com.example.onboarding.applicant;
 
 import com.example.onboarding.otp.OtpService;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.BeanPropertyRowMapper;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -200,25 +201,45 @@ public class ApplicantService {
                 RETURNING id
                 """;
 
-        return jdbcTemplate.queryForObject(
-                sql,
-                UUID.class,
-                req.getFullName(),
-                req.getDateOfBirth(),
-                req.getNationality(),
-                req.getGender(),
-                email,
-                phoneNumber,
-                type,
-                identificationNumber,
-                req.getCounty(),
-                req.getTown(),
-                req.getResidentialAddress(),
-                req.getPostalAddress(),
-                hash,
-                "COMPLETED",
-                "PENDING_REVIEW"
-        );
+        // HANDLE DATABASE-LEVEL DUPLICATES
+        try {
+            return jdbcTemplate.queryForObject(
+                    sql,
+                    UUID.class,
+                    req.getFullName(),
+                    req.getDateOfBirth(),
+                    req.getNationality(),
+                    req.getGender(),
+                    email,
+                    phoneNumber,
+                    type,
+                    identificationNumber,
+                    req.getCounty(),
+                    req.getTown(),
+                    req.getResidentialAddress(),
+                    req.getPostalAddress(),
+                    hash,
+                    "COMPLETED",
+                    "PENDING_REVIEW"
+            );
+
+        } catch (DuplicateKeyException ex) {
+
+            String errorMessage =
+                    ex.getMostSpecificCause().getMessage();
+
+            if (errorMessage != null &&
+                    errorMessage.contains("applicants_email_unique")) {
+                throw new DuplicateApplicantException("Email");
+            }
+
+            if (errorMessage != null &&
+                    errorMessage.contains("applicants_phone_unique")) {
+                throw new DuplicateApplicantException("Phone number");
+            }
+
+            throw ex;
+        }
     }
 
     public List<Map<String, Object>> listApplicants() {
