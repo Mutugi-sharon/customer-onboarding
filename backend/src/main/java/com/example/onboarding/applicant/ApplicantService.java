@@ -2,6 +2,7 @@
 package com.example.onboarding.applicant;
 
 import com.example.onboarding.otp.OtpService;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.BeanPropertyRowMapper;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -48,12 +49,15 @@ public class ApplicantService {
         );
     }
 
+    // SAVE PERSONAL DETAILS
     public int savePersonalDetails(PersonalDetailsDto a) {
+
         String sql = """
                 INSERT INTO applicants (
                     full_name, date_of_birth, nationality, gender,
-                    email, phone_number, birth_certificate_link, national_id_link,
-                    identification_type, identification_number
+                    email, phone_number, birth_certificate_link,
+                    national_id_link, identification_type,
+                    identification_number
                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """;
 
@@ -138,6 +142,7 @@ public class ApplicantService {
         return count != null && count > 0;
     }
 
+    // REGISTER APPLICANT
     @Transactional
     public UUID registerApplicant(RegisterRequest req) {
 
@@ -154,21 +159,15 @@ public class ApplicantService {
         );
 
         if (duplicates.get("emailExists")) {
-            throw new IllegalArgumentException(
-                    "Email already exists."
-            );
+            throw new DuplicateApplicantException("Email");
         }
 
         if (duplicates.get("phoneExists")) {
-            throw new IllegalArgumentException(
-                    "Phone number already exists."
-            );
+            throw new DuplicateApplicantException("Phone number");
         }
 
         if (duplicates.get("identificationNumberExists")) {
-            throw new IllegalArgumentException(
-                    "National ID already exists."
-            );
+            throw new DuplicateApplicantException("National ID");
         }
 
         // VERIFY EMAIL OTP
@@ -183,6 +182,7 @@ public class ApplicantService {
             );
         }
 
+        // ENCRYPT PASSWORD
         String hash = passwordEncoder.encode(req.getPassword());
 
         String type = (
@@ -193,35 +193,58 @@ public class ApplicantService {
         String sql = """
                 INSERT INTO applicants (
                     full_name, date_of_birth, nationality, gender,
-                    email, phone_number, identification_type, identification_number,
-                    county, town, residential_address, postal_address,
+                    email, phone_number, identification_type,
+                    identification_number, county, town,
+                    residential_address, postal_address,
                     password_hash, onboarding_step, application_status
                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 RETURNING id
                 """;
 
-        return jdbcTemplate.queryForObject(
-                sql,
-                UUID.class,
-                req.getFullName(),
-                req.getDateOfBirth(),
-                req.getNationality(),
-                req.getGender(),
-                email,
-                phoneNumber,
-                type,
-                identificationNumber,
-                req.getCounty(),
-                req.getTown(),
-                req.getResidentialAddress(),
-                req.getPostalAddress(),
-                hash,
-                "COMPLETED",
-                "PENDING_REVIEW"
-        );
+        // HANDLE DATABASE-LEVEL DUPLICATES
+        try {
+            return jdbcTemplate.queryForObject(
+                    sql,
+                    UUID.class,
+                    req.getFullName(),
+                    req.getDateOfBirth(),
+                    req.getNationality(),
+                    req.getGender(),
+                    email,
+                    phoneNumber,
+                    type,
+                    identificationNumber,
+                    req.getCounty(),
+                    req.getTown(),
+                    req.getResidentialAddress(),
+                    req.getPostalAddress(),
+                    hash,
+                    "COMPLETED",
+                    "PENDING_REVIEW"
+            );
+
+        } catch (DuplicateKeyException ex) {
+
+            String errorMessage =
+                    ex.getMostSpecificCause().getMessage();
+
+            if (errorMessage != null &&
+                    errorMessage.contains("applicants_email_unique")) {
+                throw new DuplicateApplicantException("Email");
+            }
+
+            if (errorMessage != null &&
+                    errorMessage.contains("applicants_phone_unique")) {
+                throw new DuplicateApplicantException("Phone number");
+            }
+
+            throw ex;
+        }
     }
 
+    // LIST ALL APPLICANTS
     public List<Map<String, Object>> listApplicants() {
+
         String sql = """
                 SELECT id,
                        full_name AS "fullName",
@@ -240,6 +263,7 @@ public class ApplicantService {
         return jdbcTemplate.queryForList(sql);
     }
 
+    // REVIEW APPLICANT
     public int reviewApplicant(UUID id, String status, String reason) {
 
         String kycStatus;
@@ -276,7 +300,9 @@ public class ApplicantService {
         );
     }
 
+    // SAVE CONTACT DETAILS
     public int saveContactDetails(ContactDetailsDto c) {
+
         String sql = """
                 UPDATE applicants SET
                     email = ?,
@@ -300,7 +326,9 @@ public class ApplicantService {
         );
     }
 
+    // GET APPLICANT BY ID
     public Map<String, Object> getApplicantById(UUID id) {
+
         String sql = """
                 SELECT id,
                        full_name,
@@ -337,6 +365,7 @@ public class ApplicantService {
         return rows.isEmpty() ? null : rows.get(0);
     }
 
+    // UPDATE APPLICANT DOCUMENTS
     public void updateDocuments(
             UUID id,
             String nationalIdLink,
