@@ -1,6 +1,7 @@
 
 import { Component, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../api.service';
@@ -19,7 +20,6 @@ export class RegisterComponent implements OnDestroy {
   errorMessage = '';
   successMessage = '';
 
-  // Field-specific validation errors
   fieldErrors: { [key: string]: string } = {};
   submitted = false;
 
@@ -143,6 +143,10 @@ export class RegisterComponent implements OnDestroy {
     private api: ApiService
   ) {}
 
+  // =====================================================
+  // GETTERS
+  // =====================================================
+
   get fullName(): string {
     return [this.firstName, this.middleName, this.lastName]
       .filter(name => name.trim().length > 0)
@@ -201,90 +205,227 @@ export class RegisterComponent implements OnDestroy {
     return this.otpDigits.every(digit => /^\d$/.test(digit));
   }
 
-  // OTP helpers
-  updateOtpCode() {
+  // =====================================================
+  // OTP HELPERS
+  // =====================================================
+
+  updateOtpCode(): void {
     this.otpCode = this.otpDigits.join('');
   }
 
-  onOtpInput(index: number, value: string, input: HTMLInputElement) {
-    const digit = value.replace(/\D/g, '').slice(-1);
-
-    this.otpDigits[index] = digit;
-    this.updateOtpCode();
-
-    if (digit && index < 5) {
-      const nextInput = document.getElementById(
-        `otp-${index + 1}`
-      ) as HTMLInputElement;
-
-      nextInput?.focus();
-    }
-
-    this.errorMessage = '';
+  private resetOtpInputs(): void {
+    this.otpDigits = ['', '', '', '', '', ''];
+    this.otpCode = '';
   }
 
-  onOtpKeydown(index: number, event: KeyboardEvent) {
+  trackByIndex(index: number): number {
+    return index;
+  }
+
+  onOtpFocus(event: FocusEvent): void {
     const input = event.target as HTMLInputElement;
+    input.select();
+  }
 
-    if (event.key === 'Backspace' && !input.value && index > 0) {
-      const previousInput = document.getElementById(
-        `otp-${index - 1}`
-      ) as HTMLInputElement;
+  private focusOtpInput(index: number): void {
+    const input = document.getElementById(
+      `otp-${index}`
+    ) as HTMLInputElement | null;
 
-      previousInput?.focus();
+    input?.focus();
+    input?.select();
+  }
+
+  // Supports normal typing, pasting and email OTP autofill.
+  onOtpInput(index: number, value: string, event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const digits = value.replace(/\D/g, '').slice(0, 6);
+
+    if (!digits) {
+      this.otpDigits[index] = '';
+      input.value = '';
+      this.updateOtpCode();
+      this.errorMessage = '';
+      return;
+    }
+
+    const availableDigits = 6 - index;
+    const enteredDigits = digits.slice(0, availableDigits);
+
+    for (let i = 0; i < enteredDigits.length; i++) {
+      this.otpDigits[index + i] = enteredDigits[i];
+    }
+
+    input.value = enteredDigits[0] || '';
+
+    this.updateOtpCode();
+    this.errorMessage = '';
+
+    const nextIndex = Math.min(index + enteredDigits.length, 5);
+
+    if (enteredDigits.length > 0 && nextIndex > index) {
+      this.focusOtpInput(nextIndex);
     }
   }
 
-  onOtpPaste(event: ClipboardEvent) {
+  onOtpKeydown(index: number, event: KeyboardEvent): void {
+    if (event.key === 'Backspace') {
+      event.preventDefault();
+
+      if (this.otpDigits[index]) {
+        this.otpDigits[index] = '';
+      } else if (index > 0) {
+        this.otpDigits[index - 1] = '';
+        this.focusOtpInput(index - 1);
+      }
+
+      this.updateOtpCode();
+      this.errorMessage = '';
+      return;
+    }
+
+    if (event.key === 'ArrowLeft' && index > 0) {
+      event.preventDefault();
+      this.focusOtpInput(index - 1);
+      return;
+    }
+
+    if (event.key === 'ArrowRight' && index < 5) {
+      event.preventDefault();
+      this.focusOtpInput(index + 1);
+      return;
+    }
+
+    const allowedKeys = [
+      'Tab',
+      'Delete',
+      'ArrowLeft',
+      'ArrowRight',
+      'Home',
+      'End'
+    ];
+
+    if (
+      !allowedKeys.includes(event.key) &&
+      !/^\d$/.test(event.key) &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !event.altKey
+    ) {
+      event.preventDefault();
+    }
+  }
+
+  onOtpPaste(index: number, event: ClipboardEvent): void {
     event.preventDefault();
 
-    const pasted = event.clipboardData
-      ?.getData('text')
+    const pasted = (event.clipboardData?.getData('text') || '')
       .replace(/\D/g, '')
-      .slice(0, 6) || '';
+      .slice(0, 6 - index);
 
-    this.otpDigits = ['', '', '', '', '', ''];
+    if (!pasted) return;
 
-    pasted.split('').forEach((digit, index) => {
-      this.otpDigits[index] = digit;
+    for (let i = index; i < 6; i++) {
+      this.otpDigits[i] = '';
+    }
+
+    [...pasted].forEach((digit, offset) => {
+      this.otpDigits[index + offset] = digit;
     });
 
     this.updateOtpCode();
+    this.errorMessage = '';
 
-    const nextIndex = Math.min(pasted.length, 5);
-
-    const input = document.getElementById(
-      `otp-${nextIndex}`
-    ) as HTMLInputElement;
-
-    input?.focus();
+    const focusIndex = Math.min(index + pasted.length, 5);
+    this.focusOtpInput(focusIndex);
   }
 
-  // County and town
-  onCountyChange() {
+  // =====================================================
+  // COUNTY AND TOWN
+  // =====================================================
+
+  onCountyChange(): void {
     this.town = '';
     delete this.fieldErrors['county'];
     delete this.fieldErrors['town'];
   }
 
-  // Field changes
-  onIdentificationNumberChange(value: string) {
+  // =====================================================
+  // FIELD CHANGES
+  // =====================================================
+
+  onIdentificationNumberChange(value: string): void {
     this.identificationNumber = value.replace(/\D/g, '').slice(0, 9);
     this.identificationNumberExists = false;
     delete this.fieldErrors['identificationNumber'];
   }
 
-  onEmailChange() {
+  onEmailChange(): void {
     this.emailExists = false;
     delete this.fieldErrors['email'];
   }
 
-  onPhoneChange() {
+  onPhoneChange(): void {
     this.phoneExists = false;
     delete this.fieldErrors['phone'];
   }
 
-  // Document validation
+  // =====================================================
+  // DUPLICATE CONFLICT HANDLING
+  // =====================================================
+
+  private handleDuplicateConflict(error: HttpErrorResponse): boolean {
+    if (error.status !== 409) {
+      return false;
+    }
+
+    const message = String(
+      error.error?.message || error.error?.error || ''
+    ).toLowerCase();
+
+    this.fieldErrors = {};
+    this.errorMessage = '';
+    this.otpStage = false;
+    this.verificationToken = '';
+
+    if (message.includes('email')) {
+      this.emailExists = true;
+      this.fieldErrors['email'] =
+        'This email address is already registered.';
+      this.step = 2;
+
+    } else if (
+      message.includes('phone') ||
+      message.includes('mobile')
+    ) {
+      this.phoneExists = true;
+      this.fieldErrors['phone'] =
+        'This phone number is already registered.';
+      this.step = 2;
+
+    } else if (
+      message.includes('identification') ||
+      message.includes('national id') ||
+      message.includes('national_id')
+    ) {
+      this.identificationNumberExists = true;
+      this.fieldErrors['identificationNumber'] =
+        'This National ID is already registered.';
+      this.step = 1;
+
+    } else {
+      this.errorMessage =
+        'An account with the provided details already exists. Please check your information.';
+      this.step = 1;
+    }
+
+    return true;
+  }
+
+  // =====================================================
+  // DOCUMENT VALIDATION
+  // =====================================================
+
   validateDocument(file: File, type: string): string | null {
     if (file.size > this.MAX_FILE_SIZE) {
       return 'File too large. Maximum allowed size is 5MB per document.';
@@ -320,12 +461,18 @@ export class RegisterComponent implements OnDestroy {
     return null;
   }
 
-  // Clear field errors
-  private clearFieldErrors() {
+  // =====================================================
+  // CLEAR FIELD ERRORS
+  // =====================================================
+
+  private clearFieldErrors(): void {
     this.fieldErrors = {};
   }
 
-  // Step 1 validation
+  // =====================================================
+  // STEP 1 VALIDATION
+  // =====================================================
+
   private validateStepOne(): boolean {
     this.fieldErrors = {};
 
@@ -339,6 +486,8 @@ export class RegisterComponent implements OnDestroy {
 
     if (!this.dateOfBirth) {
       this.fieldErrors['dateOfBirth'] = 'Date of birth is required.';
+    } else if (new Date(this.dateOfBirth) >= new Date()) {
+      this.fieldErrors['dateOfBirth'] = 'Date of birth must be in the past.';
     }
 
     if (!this.gender) {
@@ -353,7 +502,10 @@ export class RegisterComponent implements OnDestroy {
     return Object.keys(this.fieldErrors).length === 0;
   }
 
-  // Step 2 validation
+  // =====================================================
+  // STEP 2 VALIDATION
+  // =====================================================
+
   private validateStepTwo(): boolean {
     this.fieldErrors = {};
 
@@ -381,7 +533,10 @@ export class RegisterComponent implements OnDestroy {
     return Object.keys(this.fieldErrors).length === 0;
   }
 
-  // Step 3 validation
+  // =====================================================
+  // STEP 3 VALIDATION
+  // =====================================================
+
   private validateStepThree(): boolean {
     this.fieldErrors = {};
 
@@ -402,7 +557,10 @@ export class RegisterComponent implements OnDestroy {
     return Object.keys(this.fieldErrors).length === 0;
   }
 
-  // Reusable duplicate checking
+  // =====================================================
+  // DUPLICATE CHECKING
+  // =====================================================
+
   private applyDuplicateErrors(res: any): boolean {
     this.emailExists = !!res.emailExists;
     this.phoneExists = !!res.phoneExists;
@@ -412,16 +570,18 @@ export class RegisterComponent implements OnDestroy {
     this.fieldErrors = {};
 
     if (this.emailExists) {
-      this.fieldErrors['email'] = 'Email already exists.';
+      this.fieldErrors['email'] =
+        'This email address is already registered.';
     }
 
     if (this.phoneExists) {
-      this.fieldErrors['phone'] = 'Phone number already exists.';
+      this.fieldErrors['phone'] =
+        'This phone number is already registered.';
     }
 
     if (this.identificationNumberExists) {
       this.fieldErrors['identificationNumber'] =
-        'National ID already exists.';
+        'This National ID is already registered.';
     }
 
     if (this.identificationNumberExists) {
@@ -435,28 +595,34 @@ export class RegisterComponent implements OnDestroy {
       this.identificationNumberExists;
   }
 
-  // Move between steps
-  nextStep() {
+  // =====================================================
+  // STEP NAVIGATION
+  // =====================================================
+
+  nextStep(): void {
+    if (this.loading) return;
+
     this.errorMessage = '';
 
     if (this.step === 1) {
       if (!this.validateStepOne()) return;
+      this.checkIdentificationNumberBeforeNextStep();
+      return;
+    }
 
-      this.step = 2;
-
-    } else if (this.step === 2) {
+    if (this.step === 2) {
       if (!this.validateStepTwo()) return;
-
       this.checkDuplicatesBeforeNextStep();
+      return;
+    }
 
-    } else if (this.step === 3) {
+    if (this.step === 3) {
       if (!this.validateStepThree()) return;
-
       this.step = 4;
+      return;
+    }
 
-    } else if (this.step === 4) {
-      this.fieldErrors = {};
-
+    if (this.step === 4) {
       if (!this.documentsValid) {
         this.errorMessage =
           'Upload your National ID, KRA PIN Certificate and Passport Photo.';
@@ -467,45 +633,75 @@ export class RegisterComponent implements OnDestroy {
     }
   }
 
-  // Check duplicates before moving to Security
-  private checkDuplicatesBeforeNextStep() {
+  private checkIdentificationNumberBeforeNextStep(): void {
+    if (this.loading) return;
+
+    this.loading = true;
+    this.errorMessage = '';
+    this.fieldErrors = {};
+
+    this.api.checkDuplicates(
+      '',
+      '',
+      this.identificationNumber
+    ).subscribe({
+      next: (res) => {
+        this.loading = false;
+
+        if (this.applyDuplicateErrors(res)) return;
+
+        this.step = 2;
+      },
+      error: (error: HttpErrorResponse) => {
+        this.loading = false;
+
+        if (this.handleDuplicateConflict(error)) return;
+
+        this.errorMessage =
+          'Unable to verify your National ID. Please try again.';
+      }
+    });
+  }
+
+  private checkDuplicatesBeforeNextStep(): void {
     if (this.loading) return;
 
     this.loading = true;
     this.errorMessage = '';
 
     this.api.checkDuplicates(
-      this.email,
+      this.email.trim().toLowerCase(),
       this.fullInternationalPhone,
       this.identificationNumber
     ).subscribe({
       next: (res) => {
         this.loading = false;
 
-        if (this.applyDuplicateErrors(res)) {
-          return;
-        }
+        if (this.applyDuplicateErrors(res)) return;
 
         this.step = 3;
       },
-      error: () => {
+      error: (error: HttpErrorResponse) => {
         this.loading = false;
+
+        if (this.handleDuplicateConflict(error)) return;
+
         this.errorMessage =
           'Something went wrong. Please try again.';
       }
     });
   }
 
-  previousStep() {
-    if (this.step > 1) {
+  previousStep(): void {
+    if (this.step > 1 && !this.loading) {
       this.step--;
       this.errorMessage = '';
       this.clearFieldErrors();
     }
   }
 
-  editStep(targetStep: number) {
-    if (targetStep >= 1 && targetStep <= 4) {
+  editStep(targetStep: number): void {
+    if (targetStep >= 1 && targetStep <= 4 && !this.loading) {
       this.step = targetStep;
       this.errorMessage = '';
       this.successMessage = '';
@@ -513,8 +709,11 @@ export class RegisterComponent implements OnDestroy {
     }
   }
 
-  // Document selection
-  onFileSelected(event: Event, type: string) {
+  // =====================================================
+  // DOCUMENT SELECTION
+  // =====================================================
+
+  onFileSelected(event: Event, type: string): void {
     const input = event.target as HTMLInputElement;
 
     if (!input.files || input.files.length === 0) return;
@@ -548,12 +747,26 @@ export class RegisterComponent implements OnDestroy {
     else if (type === 'employment') this.employmentLetter = file;
   }
 
-  removeDocument(type: string) {
+  removeDocument(type: string): void {
+    const inputIds: { [key: string]: string } = {
+      id: 'idUpload',
+      kra: 'kraUpload',
+      photo: 'photoUpload',
+      income: 'incomeUpload',
+      employment: 'employmentUpload'
+    };
+
     if (type === 'id') this.idDocument = null;
     else if (type === 'kra') this.kraDocument = null;
     else if (type === 'photo') this.passportPhoto = null;
     else if (type === 'income') this.incomeDocument = null;
     else if (type === 'employment') this.employmentLetter = null;
+
+    const input = document.getElementById(
+      inputIds[type]
+    ) as HTMLInputElement | null;
+
+    if (input) input.value = '';
 
     this.errorMessage = '';
   }
@@ -562,8 +775,11 @@ export class RegisterComponent implements OnDestroy {
     return file ? file.name : '';
   }
 
-  // Submit registration
-  submitRegistration() {
+  // =====================================================
+  // SUBMIT REGISTRATION
+  // =====================================================
+
+  submitRegistration(): void {
     if (this.loading) return;
 
     if (!this.documentsValid) {
@@ -588,12 +804,11 @@ export class RegisterComponent implements OnDestroy {
       return;
     }
 
-    // Check duplicates again before requesting OTP
     this.loading = true;
     this.errorMessage = '';
 
     this.api.checkDuplicates(
-      this.email,
+      this.email.trim().toLowerCase(),
       this.fullInternationalPhone,
       this.identificationNumber
     ).subscribe({
@@ -605,22 +820,27 @@ export class RegisterComponent implements OnDestroy {
 
         this.requestOtp();
       },
-      error: () => {
+      error: (error: HttpErrorResponse) => {
         this.loading = false;
+
+        if (this.handleDuplicateConflict(error)) return;
+
         this.errorMessage =
           'Something went wrong. Please try again.';
       }
     });
   }
 
-  // Request OTP
-  private requestOtp() {
-    this.api.sendOtp(this.email).subscribe({
+  // =====================================================
+  // REQUEST OTP
+  // =====================================================
+
+  private requestOtp(): void {
+    this.api.sendOtp(this.email.trim().toLowerCase()).subscribe({
       next: () => {
         this.loading = false;
         this.otpStage = true;
-        this.otpCode = '';
-        this.otpDigits = ['', '', '', '', '', ''];
+        this.resetOtpInputs();
         this.verificationToken = '';
         this.startResendCooldown();
       },
@@ -632,10 +852,14 @@ export class RegisterComponent implements OnDestroy {
     });
   }
 
-  // OTP resend cooldown
-  private startResendCooldown() {
+  // =====================================================
+  // OTP RESEND COOLDOWN
+  // =====================================================
+
+  private startResendCooldown(): void {
     if (this.cooldownTimer) {
       clearInterval(this.cooldownTimer);
+      this.cooldownTimer = null;
     }
 
     this.resendCooldown = 60;
@@ -654,17 +878,17 @@ export class RegisterComponent implements OnDestroy {
     }, 1000);
   }
 
-  resendOtp() {
+  resendOtp(): void {
     if (this.loading || this.resendCooldown > 0) return;
 
     this.loading = true;
     this.errorMessage = '';
 
-    this.api.sendOtp(this.email).subscribe({
+    this.api.sendOtp(this.email.trim().toLowerCase()).subscribe({
       next: () => {
         this.loading = false;
-        this.otpCode = '';
-        this.otpDigits = ['', '', '', '', '', ''];
+        this.resetOtpInputs();
+        this.verificationToken = '';
         this.startResendCooldown();
       },
       error: () => {
@@ -675,8 +899,11 @@ export class RegisterComponent implements OnDestroy {
     });
   }
 
-  // Verify OTP
-  verifyEmailOtp() {
+  // =====================================================
+  // VERIFY OTP
+  // =====================================================
+
+  verifyEmailOtp(): void {
     if (this.loading) return;
 
     this.updateOtpCode();
@@ -690,9 +917,12 @@ export class RegisterComponent implements OnDestroy {
     this.loading = true;
     this.errorMessage = '';
 
-    this.api.verifyOtp(this.email, this.otpCode).subscribe({
+    this.api.verifyOtp(
+      this.email.trim().toLowerCase(),
+      this.otpCode
+    ).subscribe({
       next: (res: any) => {
-        this.verificationToken = res.verificationToken;
+        this.verificationToken = res?.verificationToken || '';
 
         if (!this.verificationToken) {
           this.loading = false;
@@ -711,8 +941,11 @@ export class RegisterComponent implements OnDestroy {
     });
   }
 
-  // Complete registration and upload documents
-  private completeRegistration() {
+  // =====================================================
+  // COMPLETE REGISTRATION AND UPLOAD DOCUMENTS
+  // =====================================================
+
+  private completeRegistration(): void {
     const payload = {
       fullName: this.fullName.trim(),
       dateOfBirth: this.dateOfBirth,
@@ -730,7 +963,16 @@ export class RegisterComponent implements OnDestroy {
 
     this.api.registerApplicant(payload).subscribe({
       next: (res: any) => {
-        const applicantId = res.applicationId;
+        const applicantId =
+          res?.applicationId ?? res?.applicantId ?? res?.id;
+
+        if (!applicantId) {
+          this.loading = false;
+          this.errorMessage =
+            'Your application was created, but its reference could not be retrieved. Please contact support.';
+          return;
+        }
+
         const fd = new FormData();
 
         if (this.idDocument) {
@@ -760,6 +1002,7 @@ export class RegisterComponent implements OnDestroy {
             this.successMessage =
               'Application submitted successfully! Your application has been received. You can now log in to track its progress.';
             this.errorMessage = '';
+            this.stopResendCooldown();
           },
           error: () => {
             this.loading = false;
@@ -768,25 +1011,43 @@ export class RegisterComponent implements OnDestroy {
           }
         });
       },
-      error: () => {
+      error: (error: HttpErrorResponse) => {
         this.loading = false;
+
+        if (this.handleDuplicateConflict(error)) return;
+
         this.errorMessage =
           'Registration failed. Please try again.';
       }
     });
   }
 
-  ngOnDestroy() {
+  // =====================================================
+  // TIMER CLEANUP
+  // =====================================================
+
+  private stopResendCooldown(): void {
     if (this.cooldownTimer) {
       clearInterval(this.cooldownTimer);
+      this.cooldownTimer = null;
     }
+
+    this.resendCooldown = 0;
   }
 
-  goHome() {
+  ngOnDestroy(): void {
+    this.stopResendCooldown();
+  }
+
+  // =====================================================
+  // NAVIGATION
+  // =====================================================
+
+  goHome(): void {
     this.router.navigate(['/']);
   }
 
-  goToLogin() {
+  goToLogin(): void {
     this.router.navigate(['/login']);
   }
 }

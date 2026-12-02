@@ -304,6 +304,7 @@
     opacity: 0;
     transform: translateY(5px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -415,10 +416,12 @@
 
 .form-group input.invalid:focus,
 .form-group select.invalid:focus {
+  border-color: #cf3434;
   box-shadow: 0 0 0 3px rgba(207, 52, 52, 0.09);
 }
 
 .field-error {
+  display: block;
   color: #c02e2e;
   font-size: 10px;
   line-height: 1.4;
@@ -441,6 +444,7 @@
   border-radius: 7px;
   background: #fff;
   overflow: hidden;
+  transition: border-color 0.2s, box-shadow 0.2s;
 }
 
 .phone-group:focus-within {
@@ -475,8 +479,14 @@
   background: #fff8f8;
 }
 
+.phone-group.invalid-group select,
+.phone-group.invalid-group input {
+  background: #fff8f8;
+}
+
 .phone-group.invalid-group:focus-within,
 .password-wrapper.invalid-group:focus-within {
+  border-color: #cf3434;
   box-shadow: 0 0 0 3px rgba(207, 52, 52, 0.09);
 }
 
@@ -863,12 +873,6 @@
   box-shadow: 0 0 0 3px rgba(8, 122, 69, 0.1);
 }
 
-.verify-btn {
-  width: 100%;
-  max-width: 320px;
-  margin: 0 auto;
-}
-
 .resend-section {
   display: flex;
   justify-content: center;
@@ -970,7 +974,6 @@
 /* RESPONSIVE */
 
 @media (max-width: 600px) {
-
   .register-page {
     padding: 12px 8px;
   }
@@ -1039,7 +1042,6 @@
 }
 
 @media (max-width: 360px) {
-
   .otp-inputs {
     gap: 5px;
   }
@@ -1055,5 +1057,59 @@
 
   .stepper {
     gap: 2px;
+  }
+}
+/* STEP NAVIGATION */
+
+.step-navigation {
+  display: flex !important;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  gap: 12px;
+  margin-top: 22px;
+  padding: 18px 0 5px;
+  border-top: 1px solid #e8ece5;
+  position: relative;
+  visibility: visible;
+}
+
+.step-navigation button {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 24px;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.step-navigation .primary-btn {
+  margin-left: auto;
+  border: 1px solid #087a45;
+  background: linear-gradient(135deg, #087a45, #065b37);
+  color: #fff;
+}
+
+.step-navigation .secondary-btn {
+  margin-left: 0;
+  border: 1px solid #087a45;
+  background: #fff;
+  color: #087a45;
+}
+
+.step-navigation button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+@media (max-width: 480px) {
+  .step-navigation button {
+    min-height: 42px;
+    padding: 0 16px;
+    font-size: 11px;
   }
 }

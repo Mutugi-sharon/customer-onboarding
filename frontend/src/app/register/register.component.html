@@ -1,4 +1,3 @@
-
 <div class="register-page">
   <div class="register-box">
 
@@ -29,7 +28,6 @@
          *ngIf="!otpStage && !successMessage">
 
       <div class="progress-cards">
-
         <div class="bank-card bank-card-back">
           <div class="card-chip"></div>
           <div class="card-lines"></div>
@@ -48,7 +46,6 @@
             <span>SECURE</span>
           </div>
         </div>
-
       </div>
 
       <div class="stepper">
@@ -119,15 +116,13 @@
     </div>
 
     <!-- ERROR MESSAGE -->
-    <div class="alert error-alert"
-         *ngIf="errorMessage">
+    <div class="alert error-alert" *ngIf="errorMessage">
       <span>!</span>
       {{ errorMessage }}
     </div>
 
     <!-- SUCCESS MESSAGE -->
-    <div class="success-section"
-         *ngIf="successMessage">
+    <div class="success-section" *ngIf="successMessage">
 
       <div class="success-icon">✓</div>
 
@@ -166,8 +161,7 @@
                    [(ngModel)]="firstName"
                    placeholder="Enter first name"
                    [class.invalid]="fieldErrors['firstName']">
-            <small class="field-error"
-                   *ngIf="fieldErrors['firstName']">
+            <small class="field-error" *ngIf="fieldErrors['firstName']">
               {{ fieldErrors['firstName'] }}
             </small>
           </div>
@@ -185,8 +179,7 @@
                    [(ngModel)]="lastName"
                    placeholder="Enter last name"
                    [class.invalid]="fieldErrors['lastName']">
-            <small class="field-error"
-                   *ngIf="fieldErrors['lastName']">
+            <small class="field-error" *ngIf="fieldErrors['lastName']">
               {{ fieldErrors['lastName'] }}
             </small>
           </div>
@@ -196,8 +189,7 @@
             <input type="date"
                    [(ngModel)]="dateOfBirth"
                    [class.invalid]="fieldErrors['dateOfBirth']">
-            <small class="field-error"
-                   *ngIf="fieldErrors['dateOfBirth']">
+            <small class="field-error" *ngIf="fieldErrors['dateOfBirth']">
               {{ fieldErrors['dateOfBirth'] }}
             </small>
           </div>
@@ -232,8 +224,7 @@
               <option value="Female">Female</option>
               <option value="Male">Male</option>
             </select>
-            <small class="field-error"
-                   *ngIf="fieldErrors['gender']">
+            <small class="field-error" *ngIf="fieldErrors['gender']">
               {{ fieldErrors['gender'] }}
             </small>
           </div>
@@ -254,7 +245,6 @@
           </div>
 
         </div>
-
       </section>
 
       <!-- STEP 2: CONTACT INFORMATION -->
@@ -278,8 +268,7 @@
                    (ngModelChange)="onEmailChange()"
                    placeholder="example@email.com"
                    [class.invalid]="fieldErrors['email']">
-            <small class="field-error"
-                   *ngIf="fieldErrors['email']">
+            <small class="field-error" *ngIf="fieldErrors['email']">
               {{ fieldErrors['email'] }}
             </small>
           </div>
@@ -303,11 +292,11 @@
                      [(ngModel)]="phone"
                      (ngModelChange)="onPhoneChange()"
                      [maxlength]="selectedCountry?.digits || 9"
-                     placeholder="712345678">
+                     placeholder="712345678"
+                     [class.invalid]="fieldErrors['phone']">
             </div>
 
-            <small class="field-error"
-                   *ngIf="fieldErrors['phone']">
+            <small class="field-error" *ngIf="fieldErrors['phone']">
               {{ fieldErrors['phone'] }}
             </small>
           </div>
@@ -318,13 +307,11 @@
                     (ngModelChange)="onCountyChange()"
                     [class.invalid]="fieldErrors['county']">
               <option value="">Select county</option>
-              <option *ngFor="let item of counties"
-                      [value]="item.name">
+              <option *ngFor="let item of counties" [value]="item.name">
                 {{ item.name }}
               </option>
             </select>
-            <small class="field-error"
-                   *ngIf="fieldErrors['county']">
+            <small class="field-error" *ngIf="fieldErrors['county']">
               {{ fieldErrors['county'] }}
             </small>
           </div>
@@ -335,19 +322,16 @@
                     [disabled]="!county"
                     [class.invalid]="fieldErrors['town']">
               <option value="">Select town</option>
-              <option *ngFor="let item of availableTowns"
-                      [value]="item">
+              <option *ngFor="let item of availableTowns" [value]="item">
                 {{ item }}
               </option>
             </select>
-            <small class="field-error"
-                   *ngIf="fieldErrors['town']">
+            <small class="field-error" *ngIf="fieldErrors['town']">
               {{ fieldErrors['town'] }}
             </small>
           </div>
 
         </div>
-
       </section>
 
       <!-- STEP 3: SECURITY -->
@@ -382,8 +366,7 @@
 
             </div>
 
-            <small class="field-error"
-                   *ngIf="fieldErrors['password']">
+            <small class="field-error" *ngIf="fieldErrors['password']">
               {{ fieldErrors['password'] }}
             </small>
 
@@ -439,7 +422,6 @@
 
         <div class="document-list">
 
-          <!-- NATIONAL ID -->
           <div class="document-card">
             <div class="document-info">
               <div class="document-icon">ID</div>
@@ -455,18 +437,14 @@
                    hidden
                    (change)="onFileSelected($event, 'id')">
 
-            <label for="idUpload" class="upload-btn">
-              Choose File
-            </label>
+            <label for="idUpload" class="upload-btn">Choose File</label>
 
             <div class="selected-file" *ngIf="idDocument">
               <span>{{ getFileName(idDocument) }}</span>
-              <button type="button"
-                      (click)="removeDocument('id')">✕</button>
+              <button type="button" (click)="removeDocument('id')">✕</button>
             </div>
           </div>
 
-          <!-- KRA -->
           <div class="document-card">
             <div class="document-info">
               <div class="document-icon">KRA</div>
@@ -482,18 +460,14 @@
                    hidden
                    (change)="onFileSelected($event, 'kra')">
 
-            <label for="kraUpload" class="upload-btn">
-              Choose File
-            </label>
+            <label for="kraUpload" class="upload-btn">Choose File</label>
 
             <div class="selected-file" *ngIf="kraDocument">
               <span>{{ getFileName(kraDocument) }}</span>
-              <button type="button"
-                      (click)="removeDocument('kra')">✕</button>
+              <button type="button" (click)="removeDocument('kra')">✕</button>
             </div>
           </div>
 
-          <!-- PASSPORT PHOTO -->
           <div class="document-card">
             <div class="document-info">
               <div class="document-icon">IMG</div>
@@ -509,18 +483,14 @@
                    hidden
                    (change)="onFileSelected($event, 'photo')">
 
-            <label for="photoUpload" class="upload-btn">
-              Choose File
-            </label>
+            <label for="photoUpload" class="upload-btn">Choose File</label>
 
             <div class="selected-file" *ngIf="passportPhoto">
               <span>{{ getFileName(passportPhoto) }}</span>
-              <button type="button"
-                      (click)="removeDocument('photo')">✕</button>
+              <button type="button" (click)="removeDocument('photo')">✕</button>
             </div>
           </div>
 
-          <!-- PROOF OF INCOME -->
           <div class="document-card">
             <div class="document-info">
               <div class="document-icon">DOC</div>
@@ -536,18 +506,14 @@
                    hidden
                    (change)="onFileSelected($event, 'income')">
 
-            <label for="incomeUpload" class="upload-btn">
-              Choose File
-            </label>
+            <label for="incomeUpload" class="upload-btn">Choose File</label>
 
             <div class="selected-file" *ngIf="incomeDocument">
               <span>{{ getFileName(incomeDocument) }}</span>
-              <button type="button"
-                      (click)="removeDocument('income')">✕</button>
+              <button type="button" (click)="removeDocument('income')">✕</button>
             </div>
           </div>
 
-          <!-- EMPLOYMENT LETTER -->
           <div class="document-card">
             <div class="document-info">
               <div class="document-icon">DOC</div>
@@ -563,14 +529,11 @@
                    hidden
                    (change)="onFileSelected($event, 'employment')">
 
-            <label for="employmentUpload" class="upload-btn">
-              Choose File
-            </label>
+            <label for="employmentUpload" class="upload-btn">Choose File</label>
 
             <div class="selected-file" *ngIf="employmentLetter">
               <span>{{ getFileName(employmentLetter) }}</span>
-              <button type="button"
-                      (click)="removeDocument('employment')">✕</button>
+              <button type="button" (click)="removeDocument('employment')">✕</button>
             </div>
           </div>
 
@@ -606,22 +569,18 @@
               <small>Full Name</small>
               <strong>{{ fullName }}</strong>
             </div>
-
             <div>
               <small>Date of Birth</small>
               <strong>{{ dateOfBirth }}</strong>
             </div>
-
             <div>
               <small>Nationality</small>
               <strong>{{ nationality }}</strong>
             </div>
-
             <div>
               <small>Gender</small>
               <strong>{{ gender }}</strong>
             </div>
-
             <div>
               <small>National ID</small>
               <strong>{{ identificationNumber }}</strong>
@@ -642,17 +601,14 @@
               <small>Email</small>
               <strong>{{ email }}</strong>
             </div>
-
             <div>
               <small>Phone</small>
               <strong>{{ fullInternationalPhone }}</strong>
             </div>
-
             <div>
               <small>County</small>
               <strong>{{ county }}</strong>
             </div>
-
             <div>
               <small>Town</small>
               <strong>{{ town }}</strong>
@@ -689,22 +645,18 @@
               <span>National ID</span>
               <strong>{{ idDocument ? 'Uploaded ✓' : 'Not uploaded' }}</strong>
             </p>
-
             <p>
               <span>KRA PIN Certificate</span>
               <strong>{{ kraDocument ? 'Uploaded ✓' : 'Not uploaded' }}</strong>
             </p>
-
             <p>
               <span>Passport Photo</span>
               <strong>{{ passportPhoto ? 'Uploaded ✓' : 'Not uploaded' }}</strong>
             </p>
-
             <p>
               <span>Proof of Income</span>
               <strong>{{ incomeDocument ? 'Uploaded ✓' : 'Not provided' }}</strong>
             </p>
-
             <p>
               <span>Employment Letter</span>
               <strong>{{ employmentLetter ? 'Uploaded ✓' : 'Not provided' }}</strong>
@@ -720,40 +672,41 @@
 
       </section>
 
-      <!-- NAVIGATION -->
-      <div class="form-actions" *ngIf="!successMessage">
-
-        <button type="button"
-                class="secondary-btn"
-                *ngIf="step > 1"
-                (click)="previousStep()"
-                [disabled]="loading">
-          Back
-        </button>
-
-        <button type="button"
-                class="primary-btn"
-                *ngIf="step < 5"
-                (click)="nextStep()"
-                [disabled]="loading">
-
-          <span *ngIf="!loading">Continue</span>
-          <span *ngIf="loading">Checking...</span>
-        </button>
-
-        <button type="button"
-                class="primary-btn submit-btn"
-                *ngIf="step === 5"
-                (click)="submitRegistration()"
-                [disabled]="loading">
-
-          <span *ngIf="!loading">Submit Application</span>
-          <span *ngIf="loading">Processing...</span>
-        </button>
-
-      </div>
-
     </ng-container>
+
+    <!-- STEP NAVIGATION: OUTSIDE THE STEP CONTAINER -->
+    <div class="form-actions step-navigation"
+         *ngIf="!otpStage && !successMessage">
+
+      <button type="button"
+              class="secondary-btn"
+              *ngIf="step > 1"
+              (click)="previousStep()"
+              [disabled]="loading">
+        ← Back
+      </button>
+
+      <button type="button"
+              class="primary-btn"
+              *ngIf="step < 5"
+              (click)="nextStep()"
+              [disabled]="loading">
+
+        <span *ngIf="!loading">Continue →</span>
+        <span *ngIf="loading">Checking...</span>
+      </button>
+
+      <button type="button"
+              class="primary-btn submit-btn"
+              *ngIf="step === 5"
+              (click)="submitRegistration()"
+              [disabled]="loading">
+
+        <span *ngIf="!loading">Submit Application</span>
+        <span *ngIf="loading">Processing...</span>
+      </button>
+
+    </div>
 
     <!-- OTP VERIFICATION -->
     <section class="otp-section"
@@ -772,17 +725,19 @@
 
       <div class="otp-inputs">
 
-        <input *ngFor="let digit of otpDigits; let i = index"
-               [id]="'otp-' + i"
-               type="text"
-               inputmode="numeric"
-               maxlength="1"
-               autocomplete="one-time-code"
-               [value]="otpDigits[i]"
-               (input)="onOtpInput(i, $any($event.target).value, $any($event.target))"
-               (keydown)="onOtpKeydown(i, $event)"
-               (paste)="onOtpPaste($event)"
-               [class.invalid]="errorMessage">
+        <input
+          *ngFor="let digit of otpDigits; let i = index; trackBy: trackByIndex"
+          [id]="'otp-' + i"
+          type="text"
+          inputmode="numeric"
+          maxlength="6"
+          [attr.autocomplete]="i === 0 ? 'one-time-code' : 'off'"
+          [value]="otpDigits[i]"
+          (input)="onOtpInput(i, $any($event.target).value, $event)"
+          (focus)="onOtpFocus($event)"
+          (keydown)="onOtpKeydown(i, $event)"
+          (paste)="onOtpPaste(i, $event)"
+          [class.invalid]="!!errorMessage">
 
       </div>
 
