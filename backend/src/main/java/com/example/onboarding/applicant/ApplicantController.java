@@ -46,9 +46,9 @@ public class ApplicantController {
     // CHECK DUPLICATE REGISTRATION DETAILS
     @GetMapping("/check-duplicates")
     public ResponseEntity<Map<String, Boolean>> checkDuplicates(
-            @RequestParam String email,
-            @RequestParam String phoneNumber,
-            @RequestParam String identificationNumber) {
+            @RequestParam(defaultValue = "") String email,
+            @RequestParam(defaultValue = "") String phoneNumber,
+            @RequestParam(defaultValue = "") String identificationNumber) {
 
         return ResponseEntity.ok(
                 applicantService.checkDuplicates(
@@ -68,7 +68,10 @@ public class ApplicantController {
         Map<String, Object> response = new HashMap<>();
 
         if (result > 0) {
-            response.put("message", "Personal details saved successfully");
+            response.put(
+                    "message",
+                    "Personal details saved successfully"
+            );
             response.put("applicant", applicant);
         }
 
@@ -148,13 +151,19 @@ public class ApplicantController {
         ).contains(status)) {
 
             return ResponseEntity.badRequest().body(
-                    Map.of("message", "Invalid status: " + req.getStatus())
+                    Map.of(
+                            "message",
+                            "Invalid status: " + req.getStatus()
+                    )
             );
         }
 
         if ("REJECTED".equals(status) && reason.isBlank()) {
             return ResponseEntity.badRequest().body(
-                    Map.of("message", "A rejection reason is required.")
+                    Map.of(
+                            "message",
+                            "A rejection reason is required."
+                    )
             );
         }
 
@@ -172,8 +181,10 @@ public class ApplicantController {
 
         return ResponseEntity.ok(
                 Map.of(
-                        "message", "Application status updated successfully",
-                        "status", status
+                        "message",
+                        "Application status updated successfully",
+                        "status",
+                        status
                 )
         );
     }
@@ -215,14 +226,23 @@ public class ApplicantController {
 
             Files.createDirectories(Paths.get(base));
 
-            String nationalIdLink = save(nationalId, base, "national_id");
-            String kraLink = save(kraCertificate, base, "kra");
-            String photoLink = save(passportPhoto, base, "photo");
-            String addressLink = save(proofOfAddress, base, "address_proof");
-            String incomeLink = save(proofOfIncome, base, "income");
-            String employmentLink = save(
-                    employmentLetter, base, "employment_letter"
-            );
+            String nationalIdLink =
+                    save(nationalId, base, "national_id");
+
+            String kraLink =
+                    save(kraCertificate, base, "kra");
+
+            String photoLink =
+                    save(passportPhoto, base, "photo");
+
+            String addressLink =
+                    save(proofOfAddress, base, "address_proof");
+
+            String incomeLink =
+                    save(proofOfIncome, base, "income");
+
+            String employmentLink =
+                    save(employmentLetter, base, "employment_letter");
 
             applicantService.updateDocuments(
                     id,
@@ -269,14 +289,21 @@ public class ApplicantController {
         String ext = "";
 
         if (original != null && original.contains(".")) {
-            ext = original.substring(original.lastIndexOf('.'))
-                    .toLowerCase();
+            ext = original.substring(
+                    original.lastIndexOf('.')
+            ).toLowerCase();
         }
 
         if (!List.of(
-                ".pdf", ".png", ".jpg", ".jpeg"
+                ".pdf",
+                ".png",
+                ".jpg",
+                ".jpeg"
         ).contains(ext)) {
-            throw new IOException("Unsupported document file type");
+
+            throw new IOException(
+                    "Unsupported document file type"
+            );
         }
 
         Path target = Paths.get(base, name + ext);
@@ -309,7 +336,9 @@ public class ApplicantController {
     }
 
     // VIEW OR DOWNLOAD AN APPLICANT DOCUMENT
-    @GetMapping("/{applicantId:^[0-9a-fA-F-]{36}$}/documents/{documentType}")
+    @GetMapping(
+            "/{applicantId:^[0-9a-fA-F-]{36}$}/documents/{documentType}"
+    )
     public ResponseEntity<Resource> viewDocument(
             @PathVariable UUID applicantId,
             @PathVariable String documentType,
@@ -357,6 +386,7 @@ public class ApplicantController {
 
             if (!filePath.startsWith(applicantFolder)
                     || !Files.isRegularFile(filePath)) {
+
                 return ResponseEntity.notFound().build();
             }
 
@@ -378,8 +408,8 @@ public class ApplicantController {
                     .contentType(contentType)
                     .header(
                             HttpHeaders.CONTENT_DISPOSITION,
-                            disposition + "; filename=\"" +
-                                    resource.getFilename() + "\""
+                            disposition + "; filename=\""
+                                    + resource.getFilename() + "\""
                     )
                     .body(resource);
 
