@@ -380,23 +380,34 @@ export class RegisterComponent implements OnDestroy {
     }
 
     const message = String(
-      error.error?.message || error.error?.error || ''
+      error.error?.detail ||
+      error.error?.message ||
+      error.error?.error ||
+      ''
     ).toLowerCase();
+
+    const field = String(error.error?.field || '').toLowerCase();
 
     this.fieldErrors = {};
     this.errorMessage = '';
     this.otpStage = false;
     this.verificationToken = '';
 
-    if (message.includes('email')) {
+    if (
+      field === 'email' ||
+      (!field && message.includes('email'))
+    ) {
       this.emailExists = true;
       this.fieldErrors['email'] =
         'This email address is already registered.';
       this.step = 2;
 
     } else if (
-      message.includes('phone') ||
-      message.includes('mobile')
+      field === 'phone' ||
+      (!field && (
+        message.includes('phone') ||
+        message.includes('mobile')
+      ))
     ) {
       this.phoneExists = true;
       this.fieldErrors['phone'] =
@@ -404,9 +415,14 @@ export class RegisterComponent implements OnDestroy {
       this.step = 2;
 
     } else if (
-      message.includes('identification') ||
-      message.includes('national id') ||
-      message.includes('national_id')
+      field === 'identificationNumber' ||
+      field === 'identification_number' ||
+      field === 'national_id' ||
+      (!field && (
+        message.includes('identification') ||
+        message.includes('national id') ||
+        message.includes('national_id')
+      ))
     ) {
       this.identificationNumberExists = true;
       this.fieldErrors['identificationNumber'] =

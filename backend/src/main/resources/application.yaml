@@ -1,6 +1,11 @@
+
 spring:
   application:
     name: onboarding
+
+  mvc:
+    problemdetails:
+      enabled: true
 
   datasource:
     url: jdbc:postgresql://localhost:5432/customer_onboarding
