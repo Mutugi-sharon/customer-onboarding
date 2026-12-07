@@ -26,18 +26,11 @@ public class OtpController {
     public ResponseEntity<?> sendOtp(
             @Valid @RequestBody SendOtpRequest request) {
 
-        try {
-            otpService.sendOtp(request.email());
+        otpService.sendOtp(request.email());
 
-            return ResponseEntity.ok(
-                    Map.of("message", "OTP sent successfully to your email.")
-            );
-
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body(
-                    Map.of("message", e.getMessage())
-            );
-        }
+        return ResponseEntity.ok(
+                Map.of("message", "OTP sent successfully to your email.")
+        );
     }
 
     // Verify the OTP
@@ -45,24 +38,17 @@ public class OtpController {
     public ResponseEntity<?> verifyOtp(
             @Valid @RequestBody VerifyOtpRequest request) {
 
-        try {
-            String verificationToken = otpService.verifyOtp(
-                    request.email(),
-                    request.otp()
-            );
+        String verificationToken = otpService.verifyOtp(
+                request.email(),
+                request.otp()
+        );
 
-            return ResponseEntity.ok(
-                    Map.of(
-                            "message", "Email verified successfully.",
-                            "verificationToken", verificationToken
-                    )
-            );
-
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body(
-                    Map.of("message", e.getMessage())
-            );
-        }
+        return ResponseEntity.ok(
+                Map.of(
+                        "message", "Email verified successfully.",
+                        "verificationToken", verificationToken
+                )
+        );
     }
 
     // Request DTOs
@@ -78,7 +64,10 @@ public class OtpController {
             String email,
 
             @NotBlank
-            @Pattern(regexp = "\\d{6}", message = "OTP must contain exactly 6 digits")
+            @Pattern(
+                    regexp = "\\d{6}",
+                    message = "OTP must contain exactly 6 digits"
+            )
             String otp
     ) {}
 }

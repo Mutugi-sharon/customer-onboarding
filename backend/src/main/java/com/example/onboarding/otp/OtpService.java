@@ -2,6 +2,7 @@
 package com.example.onboarding.otp;
 
 import com.example.onboarding.email.EmailService;
+import com.example.onboarding.exceptions.BadRequestException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -57,7 +58,7 @@ public class OtpService {
 
             if (lastSent.toInstant()
                     .isAfter(Instant.now().minusSeconds(60))) {
-                throw new IllegalArgumentException(
+                throw new BadRequestException(
                         "Please wait 60 seconds before requesting another OTP."
                 );
             }
@@ -105,7 +106,7 @@ public class OtpService {
 
         if (enteredOtp == null ||
                 !enteredOtp.matches("\\d{6}")) {
-            throw new IllegalArgumentException(
+            throw new BadRequestException(
                     "Enter a valid six-digit OTP."
             );
         }
@@ -126,7 +127,7 @@ public class OtpService {
                 );
 
         if (challenges.isEmpty()) {
-            throw new IllegalArgumentException(
+            throw new BadRequestException(
                     "OTP has expired or was not found. Please request a new one."
             );
         }
@@ -146,7 +147,7 @@ public class OtpService {
                 ((Number) challenge.get("max_attempts")).intValue();
 
         if (attempts >= maxAttempts) {
-            throw new IllegalArgumentException(
+            throw new BadRequestException(
                     "Too many incorrect attempts. Request a new OTP."
             );
         }
@@ -174,7 +175,7 @@ public class OtpService {
                     challengeId
             );
 
-            throw new IllegalArgumentException(
+            throw new BadRequestException(
                     "Incorrect OTP. Please check the code and try again."
             );
         }

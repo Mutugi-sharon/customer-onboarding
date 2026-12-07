@@ -25,7 +25,8 @@ export class ReviewerLoginComponent {
   loading = false;
   errorMessage = '';
 
-  private readonly apiUrl = 'http://localhost:8080/api/auth/staff-login';
+  private readonly apiUrl =
+    'http://localhost:8080/api/auth/staff-login';
 
   constructor(
     private http: HttpClient,
@@ -48,7 +49,8 @@ export class ReviewerLoginComponent {
       next: (res) => {
         if (res.role !== 'REVIEWER') {
           this.loading = false;
-          this.errorMessage = 'This account is not authorized for the reviewer portal.';
+          this.errorMessage =
+            'This account is not authorized for the reviewer portal.';
           return;
         }
 
@@ -63,8 +65,11 @@ export class ReviewerLoginComponent {
       error: (err) => {
         console.error('Reviewer login failed:', err);
         this.loading = false;
+
         this.errorMessage =
-          err.error?.message || 'Invalid Staff ID or password.';
+          err.error?.detail ||
+          err.error?.message ||
+          'Invalid Staff ID or password.';
       }
     });
   }

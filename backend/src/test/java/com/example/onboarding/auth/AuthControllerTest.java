@@ -68,8 +68,8 @@ class AuthControllerTest extends IntegrationTest {
                                 }
                                 """.formatted(UUID.randomUUID())))
                 .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.message")
-                        .value("Invalid email or password"));
+                .andExpect(jsonPath("$.detail")
+                        .value("Invalid credentials."));
     }
 
     @Test
@@ -106,8 +106,8 @@ class AuthControllerTest extends IntegrationTest {
                                 }
                                 """))
                 .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.message")
-                        .value("Staff login failed"));
+                .andExpect(jsonPath("$.detail")
+                        .value("Invalid credentials."));
     }
 
     private String requestVerificationToken(String email)

@@ -73,7 +73,7 @@ class RegistrationControllerTest extends IntegrationTest {
                                 "unused-token"
                         )))
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.message")
+                .andExpect(jsonPath("$.detail")
                         .value("Email already exists."));
     }
 
@@ -94,7 +94,7 @@ class RegistrationControllerTest extends IntegrationTest {
                                 "unused-token"
                         )))
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.message")
+                .andExpect(jsonPath("$.detail")
                         .value("Phone number already exists."));
     }
 
@@ -115,7 +115,7 @@ class RegistrationControllerTest extends IntegrationTest {
                                 "unused-token"
                         )))
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.message")
+                .andExpect(jsonPath("$.detail")
                         .value("National ID already exists."));
     }
 

@@ -1,11 +1,12 @@
 
 package com.example.onboarding.applicant;
 
+import com.example.onboarding.exceptions.BadRequestException;
+import com.example.onboarding.exceptions.NotFoundException;
 import jakarta.validation.Valid;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.UrlResource;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.MediaTypeFactory;
 import org.springframework.http.ResponseEntity;
@@ -84,11 +85,13 @@ public class ApplicantController {
 
         int result = applicantService.saveContactDetails(contact);
 
+        if (result <= 0) {
+            throw new NotFoundException("Applicant not found.");
+        }
+
         return Map.of(
                 "message",
-                result > 0
-                        ? "Contact details saved successfully"
-                        : "Applicant not found"
+                "Contact details saved successfully"
         );
     }
 
@@ -97,33 +100,14 @@ public class ApplicantController {
     public ResponseEntity<?> register(
             @Valid @RequestBody RegisterRequest req) {
 
-        try {
-            UUID id = applicantService.registerApplicant(req);
+        UUID id = applicantService.registerApplicant(req);
 
-            return ResponseEntity.status(HttpStatus.CREATED).body(
-                    Map.of(
-                            "applicationId", id.toString(),
-                            "message", "Registration successful"
-                    )
-            );
-
-        } catch (DuplicateApplicantException e) {
-            return ResponseEntity.status(HttpStatus.CONFLICT).body(
-                    Map.of("message", e.getMessage())
-            );
-
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body(
-                    Map.of("message", e.getMessage())
-            );
-
-        } catch (Exception e) {
-            return ResponseEntity.status(
-                    HttpStatus.INTERNAL_SERVER_ERROR
-            ).body(
-                    Map.of("message", "Registration failed.")
-            );
-        }
+        return ResponseEntity.status(201).body(
+                Map.of(
+                        "applicationId", id.toString(),
+                        "message", "Registration successful"
+                )
+        );
     }
 
     // LIST APPLICANTS
@@ -138,6 +122,10 @@ public class ApplicantController {
             @PathVariable UUID id,
             @Valid @RequestBody ReviewRequest req) {
 
+        if (req.getStatus() == null || req.getStatus().isBlank()) {
+            throw new BadRequestException("Application status is required.");
+        }
+
         String status = req.getStatus().trim().toUpperCase();
 
         String reason = req.getReason() == null
@@ -150,20 +138,14 @@ public class ApplicantController {
                 "PENDING_REVIEW"
         ).contains(status)) {
 
-            return ResponseEntity.badRequest().body(
-                    Map.of(
-                            "message",
-                            "Invalid status: " + req.getStatus()
-                    )
+            throw new BadRequestException(
+                    "Invalid application status."
             );
         }
 
         if ("REJECTED".equals(status) && reason.isBlank()) {
-            return ResponseEntity.badRequest().body(
-                    Map.of(
-                            "message",
-                            "A rejection reason is required."
-                    )
+            throw new BadRequestException(
+                    "A rejection reason is required."
             );
         }
 
@@ -174,9 +156,7 @@ public class ApplicantController {
         );
 
         if (updated == 0) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(
-                    Map.of("message", "Applicant not found")
-            );
+            throw new NotFoundException("Applicant not found.");
         }
 
         return ResponseEntity.ok(
@@ -216,14 +196,12 @@ public class ApplicantController {
             MultipartFile employmentLetter) {
 
         if (applicantService.getApplicantById(id) == null) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(
-                    Map.of("message", "Applicant not found")
-            );
+            throw new NotFoundException("Applicant not found.");
         }
 
-        try {
-            String base = "uploads/" + id;
+        String base = "uploads/" + id;
 
+        try {
             Files.createDirectories(Paths.get(base));
 
             String nationalIdLink =
@@ -266,12 +244,8 @@ public class ApplicantController {
 
             return ResponseEntity.ok(body);
 
-        } catch (Exception e) {
-            return ResponseEntity.status(
-                    HttpStatus.INTERNAL_SERVER_ERROR
-            ).body(
-                    Map.of("message", "Upload failed.")
-            );
+        } catch (IOException e) {
+            throw new RuntimeException("Document upload failed.", e);
         }
     }
 
@@ -301,8 +275,9 @@ public class ApplicantController {
                 ".jpeg"
         ).contains(ext)) {
 
-            throw new IOException(
-                    "Unsupported document file type"
+            throw new BadRequestException(
+                    "Unsupported document file type. "
+                            + "Only PDF, PNG, JPG and JPEG files are allowed."
             );
         }
 
@@ -327,9 +302,7 @@ public class ApplicantController {
                 applicantService.getApplicantById(applicantId);
 
         if (applicant == null) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(
-                    Map.of("message", "Applicant not found")
-            );
+            throw new NotFoundException("Applicant not found.");
         }
 
         return ResponseEntity.ok(applicant);
@@ -348,7 +321,7 @@ public class ApplicantController {
                 applicantService.getApplicantById(applicantId);
 
         if (applicant == null) {
-            return ResponseEntity.notFound().build();
+            throw new NotFoundException("Applicant not found.");
         }
 
         String columnName = switch (documentType) {
@@ -362,13 +335,13 @@ public class ApplicantController {
         };
 
         if (columnName == null) {
-            return ResponseEntity.badRequest().build();
+            throw new BadRequestException("Invalid document type.");
         }
 
         Object storedPath = applicant.get(columnName);
 
         if (storedPath == null || storedPath.toString().isBlank()) {
-            return ResponseEntity.notFound().build();
+            throw new NotFoundException("Document not found.");
         }
 
         try {
@@ -387,13 +360,13 @@ public class ApplicantController {
             if (!filePath.startsWith(applicantFolder)
                     || !Files.isRegularFile(filePath)) {
 
-                return ResponseEntity.notFound().build();
+                throw new NotFoundException("Document not found.");
             }
 
             Resource resource = new UrlResource(filePath.toUri());
 
             if (!resource.exists() || !resource.isReadable()) {
-                return ResponseEntity.notFound().build();
+                throw new NotFoundException("Document not found.");
             }
 
             MediaType contentType = MediaTypeFactory
@@ -414,7 +387,7 @@ public class ApplicantController {
                     .body(resource);
 
         } catch (IOException e) {
-            return ResponseEntity.internalServerError().build();
+            throw new RuntimeException("Unable to read document.", e);
         }
     }
 }

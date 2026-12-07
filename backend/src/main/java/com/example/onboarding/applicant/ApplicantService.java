@@ -1,6 +1,7 @@
 
 package com.example.onboarding.applicant;
 
+import com.example.onboarding.exceptions.BadRequestException;
 import com.example.onboarding.otp.OtpService;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.BeanPropertyRowMapper;
@@ -177,7 +178,7 @@ public class ApplicantService {
         );
 
         if (!verified) {
-            throw new IllegalArgumentException(
+            throw new BadRequestException(
                     "Email verification is required."
             );
         }

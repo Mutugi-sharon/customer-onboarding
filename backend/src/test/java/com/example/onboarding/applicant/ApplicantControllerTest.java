@@ -48,7 +48,7 @@ class ApplicantControllerTest extends IntegrationTest {
                                 }
                                 """))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message")
+                .andExpect(jsonPath("$.detail")
                         .value("A rejection reason is required."));
     }
 
